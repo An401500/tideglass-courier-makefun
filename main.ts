@@ -1,15 +1,22 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Tideglass Courier — entrypoint (Node 22, standard library only).
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// A seaplane courier flight game: you skim a glassy tide at first light, threading
+// delivery rings between the headlands and setting the mail down on the water
+// before the morning swell picks up. The game itself lives in game/ as plain
+// static files (game/index.html plus its ES modules under game/src/) that a
+// desktop browser loads offline — no library, no network request, every pixel
+// drawn on canvas and every sound synthesized in code. The stills the judge
+// sees first are the JPEGs in screenshots/, cover first by name, with their
+// captions in shots.json.
+//
+// This file is the hand-in step: it copies game/ and screenshots/ from beside
+// itself into the output directory and writes dossier.json there, the summary
+// the judge reads, built with the vendored make.fun library in vendor/.
+//
+// To play it locally, serve the folder and open the page:
+//   node serve.ts        then visit http://localhost:8080
+// To rehearse the hand-in outside the grader's container, point
+// MAKEFUN_OUTPUT_DIR at a scratch folder instead of /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -21,6 +28,20 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Before handing anything in, make sure the parcel is actually packed: the
+// game's front door and the screenshot captions must sit beside this file.
+// A missing piece means a broken checkout, and copying half an entry into
+// the output would only produce a dossier the judge cannot open, so name
+// what is absent, fail loudly, and skip the copy and dossier steps entirely.
+const parcelPieces = [join('game', 'index.html'), 'shots.json'];
+const missingPieces = parcelPieces.filter((piece) => !existsSync(join(here, piece)));
+if (missingPieces.length > 0) {
+  for (const piece of missingPieces) {
+    console.error(`Tideglass Courier: cannot hand in, ${piece} is missing beside main.ts`);
+  }
+  process.exitCode = 1;
+} else {
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -50,6 +71,8 @@ try {
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
+
+} // end of the packed-parcel branch: copies and dossier only run when nothing is missing
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
